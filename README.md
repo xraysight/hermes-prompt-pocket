@@ -1,5 +1,7 @@
 # Prompt Pocket
 
+![The Nous Girl mascot emerges from a laptop and hands over a saved prompt from a pocket](docs/images/hermes-prompt-pocket-view.png)
+
 Keep reaching for the same prompts? Found a great one you don't want to lose? Prompt Pocket keeps your favorites close at hand. Save them once, find them in seconds, and reuse them whenever inspiration strikes.
 
 Prompt Pocket is a local-only Hermes Desktop plugin for saving named prompts, finding them quickly, and copying their exact text for manual use.
