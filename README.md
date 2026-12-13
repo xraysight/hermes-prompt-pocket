@@ -8,10 +8,7 @@ Prompt Pocket is a local-only Hermes Desktop plugin for saving named prompts, fi
 
 ## Use
 
-1. Click the plugin button in the upper-right title bar. Its tooltip/label is **Prompt pocket**.
-
-   ![Prompt pocket library icon highlighted in the upper-right title bar](docs/images/prompt-pocket-icon.png)
-
+1. Select **Pocket** in the left sidebar to open the library page.
 2. Choose **New prompt**, enter a name, and paste the prompt text into the editor.
 3. Select a saved prompt and choose **Copy prompt**.
 4. Paste the copied text into the composer, review it, and send it yourself.
@@ -41,7 +38,7 @@ Use Hermes Desktop's built-in **Install from Git** command. No manual file copyi
 2. Paste this repository's GitHub URL.
 3. Review the detected **Desktop plugin** component and confirm installation.
 4. Enable **Prompt Pocket** under **Capabilities -> Plugins**. It is disabled by default.
-5. Open it with the upper-right **Prompt pocket** button or **Prompt Pocket: Open library** in the command palette.
+5. Open it with **Pocket** in the left sidebar, or use **Prompt Pocket: Open library** in the command palette.
 
 The plugin is installed locally in the Desktop client, not on a remote backend. No backend installation or gateway restart is required. Export a backup before removing the plugin or clearing Desktop application data.
 

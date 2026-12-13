@@ -1,6 +1,5 @@
 import {
   Button,
-  Codicon,
   ConfirmDialog,
   Dialog,
   DialogContent,
@@ -13,9 +12,10 @@ import {
   Input,
   KEYBINDS_AREA,
   PALETTE_AREA,
+  ROUTES_AREA,
   SearchField,
+  SIDEBAR_NAV_AREA,
   Textarea,
-  Tip,
   TITLEBAR_AREAS,
   host
 } from '@hermes/plugin-sdk'
@@ -28,6 +28,7 @@ export const DOCUMENT_STORE = 'documents'
 export const DOCUMENT_KEY = 'library'
 export const SCHEMA_VERSION = 1
 
+const LIBRARY_PATH = '/prompt-pocket'
 const DOCUMENT_FIELDS = ['prompts', 'schemaVersion']
 const PROMPT_FIELDS = ['createdAt', 'id', 'name', 'text', 'updatedAt']
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -501,8 +502,8 @@ let activeRuntime = null
 let pendingIntent = null
 const intentListeners = new Set()
 
-function openSurface(kind, payload = null) {
-  pendingIntent = { kind, payload, token: `${Date.now()}:${Math.random()}` }
+function openSurface(kind, props = {}) {
+  pendingIntent = { kind, ...props, token: `${Date.now()}:${Math.random()}` }
   for (const listener of intentListeners) listener(pendingIntent)
 }
 
@@ -662,7 +663,7 @@ function ManualCopy({ label, text, onDismiss }) {
   })
 }
 
-function LibraryDialog({ onClose, onCreate, onEdit, onImport }) {
+function LibraryDialog({ onClose, onCreate, onEdit, onImport, page = false }) {
   const [document, setDocument] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -696,8 +697,8 @@ function LibraryDialog({ onClose, onCreate, onEdit, onImport }) {
   const results = useMemo(() => (document ? searchPrompts(document, query) : []), [document, query])
   const selected = results.find(prompt => prompt.id === selectedId) ?? results[0] ?? null
   useEffect(() => {
-    if (!loading && !error && document?.prompts.length > 0) searchRef.current?.focus()
-  }, [document, error, loading])
+    if (!page && !loading && !error && document?.prompts.length > 0) searchRef.current?.focus()
+  }, [document, error, loading, page])
   useEffect(() => {
     if (selected?.id !== selectedId) setSelectedId(selected?.id ?? null)
   }, [selected?.id, selectedId])
@@ -779,10 +780,11 @@ function LibraryDialog({ onClose, onCreate, onEdit, onImport }) {
     body = jsx(EmptyState, { title: 'No saved prompts', description: 'Create one, then paste its text manually into the editor.' })
   } else {
     body = jsxs('div', {
-      className: 'grid min-h-0 grid-cols-[minmax(12rem,0.8fr)_minmax(16rem,1.2fr)] gap-3',
+      className: page ? 'flex flex-wrap gap-3' : 'grid min-h-0 grid-cols-[minmax(12rem,0.8fr)_minmax(16rem,1.2fr)] gap-3',
       children: [
         jsxs('div', {
-          className: 'grid min-h-0 grid-rows-[auto_1fr] gap-2',
+          className: 'grid min-h-0 min-w-0 grid-rows-[auto_1fr] gap-2',
+          style: page ? { flex: '1 1 14rem' } : undefined,
           children: [
             jsx(SearchField, {
               'aria-label': 'Search saved prompts',
@@ -825,7 +827,8 @@ function LibraryDialog({ onClose, onCreate, onEdit, onImport }) {
         selected
           ? jsxs('section', {
               'aria-label': 'Prompt preview',
-              className: 'grid min-h-0 grid-rows-[auto_1fr_auto] gap-2',
+              className: 'grid min-h-0 min-w-0 grid-rows-[auto_1fr_auto] gap-2',
+              style: page ? { flex: '2 1 18rem' } : undefined,
               children: [
                 jsxs('div', {
                   children: [
@@ -857,46 +860,69 @@ function LibraryDialog({ onClose, onCreate, onEdit, onImport }) {
     })
   }
 
+  const description = 'Find a saved prompt, copy its exact text, then paste it manually into the composer.'
+  const content = [
+    jsxs('div', {
+      className: 'flex flex-wrap gap-2',
+      children: [
+        jsx(Button, { onClick: () => leaveLibrary(onCreate), size: 'sm', type: 'button', variant: 'secondary', children: 'New prompt' }),
+        jsx(Button, { disabled: !document || Boolean(error), onClick: () => leaveLibrary(onImport), size: 'sm', type: 'button', variant: 'secondary', children: 'Import JSON' }),
+        jsx(Button, {
+          disabled: !document || Boolean(error),
+          onClick: () => void copyText('Export JSON', serializeDocument(document)),
+          size: 'sm',
+          type: 'button',
+          variant: 'secondary',
+          children: 'Copy export JSON'
+        })
+      ]
+    }),
+    body,
+    manualCopy ? jsx(ManualCopy, { ...manualCopy, onDismiss: () => setManualCopy(null) }) : null
+  ]
   return jsxs(Fragment, {
     children: [
-      jsx(Dialog, {
-        open: true,
-        onOpenChange: value => !value && leaveLibrary(onClose),
-        children: jsxs(DialogContent, {
-          className: 'w-[min(58rem,96vw)] max-w-none',
-          onKeyDown,
-          onOpenAutoFocus: event => {
-            event.preventDefault()
-            searchRef.current?.focus()
-          },
-          children: [
-            jsxs(DialogHeader, {
+      page
+        ? jsxs('section', {
+            'aria-label': 'Prompt Pocket',
+            className: 'h-full min-h-0 overflow-y-auto p-4',
+            'data-page-surface': '',
+            onKeyDown,
+            children: jsxs('div', {
+              className: 'mx-auto grid max-w-5xl gap-4',
               children: [
-                jsx(DialogTitle, { children: 'Prompt Pocket' }),
-                jsx(DialogDescription, { children: 'Find a saved prompt, copy its exact text, then paste it manually into the composer.' })
+                jsxs('header', {
+                  children: [
+                    jsx('h1', { className: 'text-xl font-semibold', children: 'Prompt Pocket' }),
+                    jsx('p', { className: 'text-sm text-(--ui-text-secondary)', children: description })
+                  ]
+                }),
+                ...content
               ]
-            }),
-            jsxs('div', {
-              className: 'flex flex-wrap gap-2',
+            })
+          })
+        : jsx(Dialog, {
+            open: true,
+            onOpenChange: value => !value && leaveLibrary(onClose),
+            children: jsxs(DialogContent, {
+              className: 'w-[min(58rem,96vw)] max-w-none',
+              onKeyDown,
+              onOpenAutoFocus: event => {
+                event.preventDefault()
+                searchRef.current?.focus()
+              },
               children: [
-                jsx(Button, { onClick: () => leaveLibrary(onCreate), size: 'sm', type: 'button', variant: 'secondary', children: 'New prompt' }),
-                jsx(Button, { disabled: !document || Boolean(error), onClick: () => leaveLibrary(onImport), size: 'sm', type: 'button', variant: 'secondary', children: 'Import JSON' }),
-                jsx(Button, {
-                  disabled: !document || Boolean(error),
-                  onClick: () => void copyText('Export JSON', serializeDocument(document)),
-                  size: 'sm',
-                  type: 'button',
-                  variant: 'secondary',
-                  children: 'Copy export JSON'
-                })
+                jsxs(DialogHeader, {
+                  children: [
+                    jsx(DialogTitle, { children: 'Prompt Pocket' }),
+                    jsx(DialogDescription, { children: description })
+                  ]
+                }),
+                ...content,
+                jsx(DialogFooter, { children: jsx(Button, { onClick: () => leaveLibrary(onClose), type: 'button', variant: 'ghost', children: 'Close' }) })
               ]
-            }),
-            body,
-            manualCopy ? jsx(ManualCopy, { ...manualCopy, onDismiss: () => setManualCopy(null) }) : null,
-            jsx(DialogFooter, { children: jsx(Button, { onClick: () => leaveLibrary(onClose), type: 'button', variant: 'ghost', children: 'Close' }) })
-          ]
-        })
-      }),
+            })
+          }),
       jsx(ConfirmDialog, {
         open: Boolean(deleting),
         onClose: () => leaveLibrary(() => setDeleting(null)),
@@ -1048,13 +1074,9 @@ function PromptPocketController() {
         if (pendingIntent?.token === intent.token) pendingIntent = null
         return
       }
-      let next = null
-      if (intent.kind === 'library') next = { kind: 'library', token: intent.token }
       if (pendingIntent?.token === intent.token) pendingIntent = null
-      if (next) {
-        surfaceRef.current = next
-        setSurface(next)
-      }
+      surfaceRef.current = intent
+      setSurface(intent)
     }
     intentListeners.add(listener)
     if (pendingIntent) listener(pendingIntent)
@@ -1062,46 +1084,27 @@ function PromptPocketController() {
   }, [])
 
   if (!surface) return null
+  const returnToLibrary = () => showSurface(surface.fromPage ? null : { kind: 'library', token: `${Date.now()}:return` })
   if (surface.kind === 'editor') {
     return jsx(EditorDialog, {
-      key: surface.token,
       record: surface.record,
       onClose: () => showSurface(null),
-      onReturn: () => showSurface({ kind: 'library', token: `${Date.now()}:return` })
-    })
+      onReturn: returnToLibrary
+    }, surface.token)
   }
   if (surface.kind === 'import') {
     return jsx(ImportDialog, {
-      key: surface.token,
-      onApplied: () => showSurface({ kind: 'library', token: `${Date.now()}:imported` }),
-      onBack: () => showSurface({ kind: 'library', token: `${Date.now()}:back` }),
+      onApplied: returnToLibrary,
+      onBack: returnToLibrary,
       onClose: () => showSurface(null)
-    })
+    }, surface.token)
   }
   return jsx(LibraryDialog, {
-    key: surface.token,
     onClose: () => showSurface(null),
     onCreate: () => showSurface({ kind: 'editor', record: null, token: `${Date.now()}:new` }),
     onEdit: record => showSurface({ kind: 'editor', record, token: `${Date.now()}:edit` }),
     onImport: () => showSurface({ kind: 'import', token: `${Date.now()}:import` })
-  })
-}
-
-function LibraryTool() {
-  return jsx(Tip, {
-    label: 'Prompt pocket',
-    placement: 'toolbar',
-    children: jsx(Button, {
-      'aria-label': 'Prompt pocket',
-      className: 'text-muted-foreground/85 hover:bg-(--ui-control-hover-background) hover:text-foreground bg-transparent select-none',
-      onClick: () => openSurface('library'),
-      onPointerDown: event => event.stopPropagation(),
-      size: 'icon-titlebar',
-      type: 'button',
-      variant: 'ghost',
-      children: jsx(Codicon, { name: 'library', size: '0.875rem' })
-    })
-  })
+  }, surface.token)
 }
 
 export const plugin = {
@@ -1118,9 +1121,21 @@ export const plugin = {
     ctx.registerMany([
       {
         id: 'library-tool',
-        area: TITLEBAR_AREAS.right,
+        area: SIDEBAR_NAV_AREA,
         order: 80,
-        render: () => jsx(LibraryTool, {})
+        data: { codicon: 'library', label: 'Pocket', path: LIBRARY_PATH }
+      },
+      {
+        id: 'library-page',
+        area: ROUTES_AREA,
+        title: 'Prompt Pocket',
+        data: { path: LIBRARY_PATH },
+        render: () => jsx(LibraryDialog, {
+          page: true,
+          onCreate: () => openSurface('editor', { fromPage: true, record: null }),
+          onEdit: record => openSurface('editor', { fromPage: true, record }),
+          onImport: () => openSurface('import', { fromPage: true })
+        })
       },
       {
         id: 'dialog-controller',

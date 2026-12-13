@@ -18,12 +18,11 @@ Stable plugin ID: `prompt-pocket`. Runtime deliverable: the plain ESM [`desktop/
 
 The plugin contributes:
 
-- one icon-only library button in `TITLEBAR_AREAS.right`, with tooltip and accessible label **Prompt pocket**, opening the existing library; no composer controls;
-- matching palette action `prompt-pocket.open-library`;
-- matching rebindable keybind action with `defaults: []`;
-- one permanently mounted, visually empty dialog controller in `titleBar.center` so all entry points share the same state.
+- one left sidebar entry labeled **Pocket** with the `library` Codicon, in both Simple and Advanced, opening `/prompt-pocket`; no composer controls;
+- palette action `prompt-pocket.open-library` and a matching rebindable keybind with `defaults: []`, both opening the library dialog;
+- one visually empty controller in `titleBar.center` for dialogs. The page and library dialog use the same library component and IndexedDB repository, and the page stays open behind its editor and import dialogs.
 
-All dialogs use the SDK UI kit. Search receives focus after data loads. Up/Down changes selection, Enter copies the selected prompt, Escape closes through the dialog primitive, and multiline editor Enter remains a newline. Preview is rendered as plain text. Dirty prompt and import editors require discard confirmation on close/navigation.
+All dialogs use the SDK UI kit. The library dialog focuses search after data loads. Up/Down changes selection, Enter copies the selected prompt, Escape closes through the dialog primitive, and multiline editor Enter remains a newline. Preview is rendered as plain text. Dirty prompt and import editors require discard confirmation on close/navigation.
 
 ## 3. Data contract
 

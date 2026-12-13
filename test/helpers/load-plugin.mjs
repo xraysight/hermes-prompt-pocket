@@ -4,7 +4,6 @@ import { createConfirmDialog } from './confirm-dialog.mjs'
 
 const SDK_EXPORTS = [
   'Button',
-  'Codicon',
   'ConfirmDialog',
   'Dialog',
   'DialogContent',
@@ -17,9 +16,10 @@ const SDK_EXPORTS = [
   'Input',
   'KEYBINDS_AREA',
   'PALETTE_AREA',
+  'ROUTES_AREA',
   'SearchField',
+  'SIDEBAR_NAV_AREA',
   'Textarea',
-  'Tip',
   'TITLEBAR_AREAS',
   'host'
 ]
@@ -121,7 +121,6 @@ export async function loadPlugin({ crypto, indexedDB } = {}) {
   const calls = { notifications: [], requests: [] }
   const sdk = {
     Button: component('Button'),
-    Codicon: component('Codicon'),
     ConfirmDialog: component('ConfirmDialog'),
     Dialog: component('Dialog'),
     DialogContent: component('DialogContent'),
@@ -134,10 +133,11 @@ export async function loadPlugin({ crypto, indexedDB } = {}) {
     Input: component('Input'),
     KEYBINDS_AREA: 'keybinds',
     PALETTE_AREA: 'palette',
+    ROUTES_AREA: 'routes',
     SearchField: component('SearchField'),
+    SIDEBAR_NAV_AREA: 'sidebar.nav',
     Textarea: component('Textarea'),
-    Tip: component('Tip'),
-    TITLEBAR_AREAS: { center: 'titleBar.center', right: 'titleBar.right' },
+    TITLEBAR_AREAS: { center: 'titleBar.center' },
     host: {
       notify(value) {
         calls.notifications.push(value)
